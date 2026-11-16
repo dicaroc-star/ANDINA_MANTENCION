@@ -1,0 +1,27 @@
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	evidencia_git.txt
+
+nothing added to commit but untracked files present (use "git add" to track)
+140d726 Agregar asistente visual para activar fotografias [skip render]
+6db4117 Comprobar dependencias completas en el inicio local [skip render]
+49241f7 Completar AndinaMantencion: diseno, roles, fotografias y QR
+07cb162 Adoptar diseño Stitch en AndinaMantención
+9e66433 Update README with project details and structure
+7e4e23f Restringe administración al propietario y conserva reporte de fallas
+c14b902 Add files via upload
+e7f56a3 Add files via upload
+69ca80d Add files via upload
+e9ea9cd Add files via upload
+1c1d279 Add files via upload
+a2b7f70 Add files via upload
+2ed4a1a Add files via upload
+6667aad Add files via upload
+9fd26ff Add files via upload
+a9b84c9 Add files via upload
+bf2687f Initial commit
+origin	https://github.com/dicaroc-star/ANDINA_MANTENCION.git (fetch)
+origin	https://github.com/dicaroc-star/ANDINA_MANTENCION.git (push)

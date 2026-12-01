@@ -159,7 +159,7 @@ class Service:
     def metadata(self,role,user=None):
         user = user or {}
         return {name:{**spec, 'columns':columns(name),
-                      'writable':can_manage_record(name,None,user),
+                      'writable':can_manage_record(name,None,user) and not (name=='incidencia' and role in MANAGERS),
                       'editable':can_manage_record(name,1,user)}
                 for name,spec in TABLES.items() if can_read(name,role)}
 
@@ -314,6 +314,8 @@ class Service:
         clean=validate(table,data,creating=old is None)
         check_dates(table,clean,old)
         if table=='incidencia':
+            if old is None and role in MANAGERS:
+                raise AppError('Los reportes de fallas corresponden al técnico u operador.',403)
             if role not in MANAGERS:
                 if old and (old['id_usuario']!=user['id_usuario'] or old['estado']!='REPORTADA'):
                     raise AppError('Solo puedes editar tus incidencias mientras estén REPORTADAS.',403)

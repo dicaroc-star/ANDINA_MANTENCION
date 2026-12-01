@@ -371,14 +371,16 @@ $('#copy-ticket')?.addEventListener('click',async()=>{if(reportReceipt){try{awai
 
 function roleDashboard(data) {
   const tech=data.role==='TECNICO';
-  const states=tech?['PENDIENTE','ASIGNADA','EN_PROCESO','FINALIZADA']:['REPORTADA','EN_REVISION','EN_PROCESO','RESUELTA'];
+  const states=tech?[['PENDIENTE','Pendientes','assignment'],['ASIGNADA','Asignadas','engineering'],['EN_PROCESO','En curso','build'],['FINALIZADA','Finalizadas','verified']]:[['REPORTADA','Reportadas','report_problem'],['EN_REVISION','En revisión','search'],['EN_PROCESO','En reparación','build'],['RESUELTA','Resueltas','verified']];
   const counts=Object.fromEntries((data.estados||[]).map(r=>[r.estado,r.total]));
-  const shortcuts=tech?[['orden_trabajo','Mis órdenes'],['intervencion','Registrar intervenciones'],['activo','Consultar máquinas'],['historial_estado','Historial de órdenes'],['repuesto','Consultar repuestos'],['consumo_repuesto','Registrar consumo'],['mantenimiento_preventivo','Mis preventivos']]:[['incidencia','Mis reportes']];
-  const cards=states.map(state=>`<article class="reference-kpi"><div><span>${esc(state.replaceAll('_',' '))}</span></div><strong>${esc(counts[state]||0)}</strong></article>`).join('');
+  const shortcuts=tech?[['orden_trabajo','Mis órdenes'],['intervencion','Intervenciones'],['activo','Máquinas'],['historial_estado','Historial'],['repuesto','Repuestos'],['consumo_repuesto','Consumos'],['mantenimiento_preventivo','Preventivos']]:[['incidencia','Mis reportes']];
+  const cards=states.map(([state,label,icon])=>`<article class="reference-kpi"><div><span>${label}</span>${stitchSymbol(icon)}</div><strong>${esc(counts[state]||0)}</strong></article>`).join('');
   const items=tech?(data.ordenes||[]):(data.incidencias||[]);
-  const records=items.map(r=>`<tr><td>#${esc(tech?r.id_orden:r.id_incidencia)} · ${esc(r.codigo_activo)}</td><td>${esc(r.descripcion)}</td><td>${stateBadge(r.prioridad)}</td><td>${stateBadge(r.estado)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No hay registros pendientes de mostrar.</td></tr>';
-  return heading('dashboard',tech?'Mi jornada de mantenimiento':'Seguimiento de mis incidencias')+reportShortcut()+
-    `<div class="reference-kpis">${cards}</div><section class="reference-incidents"><div class="reference-table-heading"><h2>${tech?'Mis órdenes por criticidad':'Mis últimas incidencias'}</h2></div><div class="table-scroll"><table><thead><tr><th>Equipo</th><th>Descripción</th><th>Prioridad</th><th>Estado</th></tr></thead><tbody>${records}</tbody></table></div></section>`+
-    (tech?`<section class="reference-chart"><h2>Mis próximos preventivos</h2><div class="reference-preventives">${(data.preventivos||[]).map(r=>`<article><div><strong>${esc(r.codigo_activo)}</strong><p>${esc(r.descripcion)}</p><small>${esc(String(r.fecha_programada).slice(0,10))}</small></div></article>`).join('')||'<p>Sin preventivos asignados.</p>'}</div></section>`:'')+
-    `<section class="reference-chart"><h2>Accesos rápidos</h2><div class="filters">${shortcuts.filter(([key])=>metadata[key]).map(([key,label])=>`<button class="secondary" data-role-view="${key}">${esc(label)}</button>`).join('')}</div></section>`;
+  const records=items.map(r=>`<tr><td>#${esc(tech?r.id_orden:r.id_incidencia)} · ${esc(r.codigo_activo)}</td><td>${esc(r.descripcion)}</td><td>${stateBadge(r.prioridad)}</td><td>${stateBadge(r.estado)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Sin registros.</td></tr>';
+  return `<div class="reference-dashboard"><div class="reference-heading"><div><span class="reference-eyebrow">ANDINA MANTENCIÓN</span><h1>${tech?'Mi jornada':'Mis incidencias'}</h1></div><button class="secondary" id="refresh">${stitchSymbol('sync')} Actualizar</button></div>
+    <div class="reference-alert"><div>${stitchSymbol('report_problem')}<strong>Reportar una falla</strong></div><button type="button" id="dashboard-report-failure">+ Nuevo reporte</button></div>
+    <div class="reference-kpis">${cards}</div>
+    <section class="reference-chart"><h2>Accesos rápidos</h2><div class="filters">${shortcuts.filter(([key])=>metadata[key]).map(([key,label])=>`<button class="secondary" data-role-view="${key}">${navIcon(key)} ${esc(label)}</button>`).join('')}</div></section>
+    <section class="reference-incidents"><div class="reference-table-heading"><h2>${tech?'Mis órdenes':'Últimos reportes'}</h2></div><div class="table-scroll"><table><thead><tr><th>Equipo</th><th>Descripción</th><th>Prioridad</th><th>Estado</th></tr></thead><tbody>${records}</tbody></table></div></section>
+    ${tech?`<section class="reference-chart"><h2>Próximos preventivos</h2><div class="reference-preventives">${(data.preventivos||[]).map(r=>`<article><div><strong>${esc(r.codigo_activo)}</strong><p>${esc(r.descripcion)}</p><small>${esc(String(r.fecha_programada).slice(0,10))}</small></div></article>`).join('')||'<p class="reference-empty">Sin preventivos asignados.</p>'}</div></section>`:''}</div>`;
 }

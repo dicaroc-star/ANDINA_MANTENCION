@@ -74,7 +74,10 @@ def columns(table):
     return [spec['pk']] + [f['name'] for f in spec['fields']] + spec.get('readonly',[])
 
 def can_read(table, role):
-    return role in ROLE_NAMES and (table not in ('usuario','rol') or role in MANAGERS)
+    return (role == 'ADMINISTRADOR' or
+            role == 'SUPERVISOR' and table not in ('usuario','rol') or
+            role == 'TECNICO' and table in ('activo','incidencia','orden_trabajo','intervencion','repuesto','consumo_repuesto','mantenimiento_preventivo','historial_estado') or
+            role == 'OPERADOR' and table == 'incidencia')
 
 def can_write(table, role):
     return role in WRITERS[table]

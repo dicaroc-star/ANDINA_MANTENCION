@@ -116,7 +116,7 @@ async function continueQrReport() {
 }
 async function reportFailure(event) {
   if(!user)return;
-  if(!metadata.incidencia?.writable){clearReportRequest();notify('Tu cuenta no tiene permiso para reportar incidencias.',true);return;}
+  if(!metadata.incidencia?.writable || !['TECNICO','OPERADOR'].includes(user.rol)){clearReportRequest();notify('Tu cuenta no tiene permiso para reportar incidencias.',true);return;}
   const trigger=event?.currentTarget;
   if(trigger)trigger.disabled=true;
   try {

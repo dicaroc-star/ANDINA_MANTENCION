@@ -2,7 +2,7 @@ name: Validación de paneles
 on:
   pull_request:
   push:
-    branches: [mejora-paneles-por-rol]
+    branches: [main, mejora-paneles-por-rol]
 permissions:
   contents: read
 jobs:

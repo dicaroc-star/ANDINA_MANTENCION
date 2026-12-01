@@ -217,16 +217,22 @@ class Handler(BaseHTTPRequestHandler):
                         meta['incidencia']['evidencia_habilitada']=evidence.available(connection)
                     self.respond(200,meta)
                 elif path=='/api/lookups' and not mutation:
-                    self.respond(200,self.app.service.lookups(connection))
+                    self.respond(200,self.app.service.lookups(connection,user))
                 elif path=='/api/dashboard' and not mutation:
-                    self.respond(200,self.app.service.dashboard(connection))
+                    self.respond(200,self.app.service.dashboard(connection,user))
                 elif re.fullmatch(r'/api/activos/[1-9][0-9]*/qr',path) and not mutation:
                     asset=self.app.service.require(connection,'activo',int(path.split('/')[3]))
                     origin=self.settings.origin if hasattr(self,'settings') else ORIGIN
                     self.respond(200,qr_assets.image(origin,asset['codigo_activo']),'image/png')
                 elif re.fullmatch(r'/api/incidencias/[1-9][0-9]*/evidencias',path) and not mutation:
+                    scope=self.app.service.scope('incidencia',user)
+                    if scope and not one(connection,'SELECT id_incidencia FROM incidencia WHERE id_incidencia=:id AND '+scope,dict(id=int(path.split('/')[3]),actor=user['id_usuario'])):
+                        raise AppError('Incidencia no autorizada.',403)
                     self.respond(200,dict(evidencias=evidence.listing(connection,int(path.split('/')[3]))))
                 elif re.fullmatch(r'/api/evidencias/[1-9][0-9]*',path) and not mutation:
+                    scope=self.app.service.scope('incidencia',user)
+                    if scope and not one(connection,'SELECT id_evidencia FROM incidencia_evidencia WHERE id_evidencia=:id AND id_incidencia IN (SELECT id_incidencia FROM incidencia WHERE '+scope+')',dict(id=int(path.rsplit('/',1)[1]),actor=user['id_usuario'])):
+                        raise AppError('Evidencia no autorizada.',403)
                     self.respond(200,evidence.read(connection,int(path.rsplit('/',1)[1])),'image/jpeg')
                 elif path.startswith('/api/records/'):
                     table=path.removeprefix('/api/records/')
@@ -261,7 +267,7 @@ class Handler(BaseHTTPRequestHandler):
                                 raise ValueError()
                         except ValueError:
                             raise AppError('Página inválida.')
-                        result=self.app.service.list_rows(connection,table,user['rol'],page,params.get('q',[''])[0],params.get('state',[''])[0])
+                        result=self.app.service.list_rows(connection,table,user['rol'],page,params.get('q',[''])[0],params.get('state',[''])[0],user=user)
                         self.respond(200,result)
                 else:
                     raise AppError('Ruta no encontrada.',404)

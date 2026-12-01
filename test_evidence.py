@@ -35,7 +35,15 @@ class PhotoWorkflowTests(unittest.TestCase):
     setUp=test_web.WebTests.setUp
     tearDown=test_web.WebTests.tearDown
     request=test_web.WebTests.request
-    login=test_web.WebTests.login
+    def login(self):
+        from security import hash_password
+        db=self.connection.db
+        db.execute("INSERT INTO rol(nombre) VALUES ('OPERADOR')")
+        db.execute("INSERT INTO usuario(nombre,apellido,correo,estado,id_rol,clave_hash) VALUES (?,?,?,?,?,?)",('OPERADOR','TEST','operador@example.test','ACTIVO',2,hash_password('ContraseñaLocal123!')))
+        db.commit()
+        result=self.request('/api/login','POST',dict(correo='operador@example.test',password='ContraseñaLocal123!'))
+        self.assertTrue(result['status'].startswith('200'))
+        return result['headers']['Set-Cookie'].split(';')[0],result['body']['csrf']
     def make_asset(self):
         db=self.connection.db
         db.execute("INSERT INTO ubicacion(nombre) VALUES ('PRUEBA FOTOGRAFIA')")

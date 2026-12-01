@@ -163,11 +163,16 @@ class Service:
                       'editable':can_manage_record(name,1,user)}
                 for name,spec in TABLES.items() if can_read(name,role)}
 
-    def list_rows(self,connection,table,role,page=1,search='',state=''):
+    def list_rows(self,connection,table,role,page=1,search='',state='',user=None):
         if table not in TABLES or not can_read(table,role):
             raise AppError('No tienes permiso para consultar este módulo.',403)
         spec=TABLES[table]
         parts,binds=[],{}
+        if user is not None:
+            scope=self.scope(table,user)
+            if scope:
+                parts.append(scope)
+                binds['actor']=user['id_usuario']
         if search:
             names=[f['name'] for f in spec['fields'] if f['kind'] in ('text','email')]
             names.append(spec['pk'])
@@ -185,7 +190,25 @@ class Service:
         rows=query(connection,f"SELECT {','.join(names)} FROM {table}{where} ORDER BY {spec['pk']} DESC OFFSET :skip ROWS FETCH NEXT 25 ROWS ONLY",{**binds,'skip':(page-1)*25})
         return dict(rows=[public_row(row) for row in rows],total=total,page=page)
 
-    def lookups(self,connection):
+    def scope(self,table,user):
+        role=user['rol']
+        if role in MANAGERS:
+            return ''
+        if role=='OPERADOR':
+            return 'id_usuario=:actor' if table=='incidencia' else '1=0 AND :actor IS NOT NULL'
+        if role=='TECNICO':
+            orders='SELECT id_orden FROM orden_trabajo WHERE id_usuario_asignado=:actor'
+            return {
+                'incidencia':'(id_usuario=:actor OR id_incidencia IN (SELECT id_incidencia FROM orden_trabajo WHERE id_usuario_asignado=:actor))',
+                'orden_trabajo':'id_usuario_asignado=:actor',
+                'intervencion':'id_usuario=:actor AND id_orden IN ('+orders+')',
+                'consumo_repuesto':'id_intervencion IN (SELECT id_intervencion FROM intervencion WHERE id_usuario=:actor AND id_orden IN ('+orders+'))',
+                'mantenimiento_preventivo':'id_usuario_responsable=:actor',
+                'historial_estado':'id_orden IN ('+orders+')'
+            }.get(table,'')
+        raise AppError('Rol no autorizado.',403)
+
+    def lookups(self,connection,user=None):
         statements={
          'rol':"SELECT id_rol AS id,nombre AS label FROM rol ORDER BY nombre",
          'ubicacion':"SELECT id_ubicacion AS id,nombre AS label FROM ubicacion ORDER BY nombre",
@@ -197,12 +220,48 @@ class Service:
          'repuesto':"SELECT id_repuesto AS id,codigo_repuesto||' · '||nombre AS label,estado,stock_actual,precio_unitario FROM repuesto ORDER BY codigo_repuesto"
         }
         # Catálogos con búsqueda propia en pantalla; límite explícito para este proyecto académico.
-        results={table:query(connection,sql+' FETCH FIRST 2001 ROWS ONLY') for table,sql in statements.items()}
+        results={}
+        for table,sql in statements.items():
+            binds={}
+            if user is not None and user['rol'] not in MANAGERS:
+                role=user['rol']
+                allowed={'activo','ubicacion','incidencia'} if role=='OPERADOR' else {'activo','ubicacion','incidencia','orden_trabajo','intervencion','repuesto','usuario'}
+                if table not in allowed:
+                    results[table]=[]
+                    continue
+                scope='id_usuario=:actor' if table=='usuario' else self.scope(table,user) if table not in ('activo','ubicacion') else ''
+                if scope:
+                    base,order=sql.rsplit(' ORDER BY ',1)
+                    sql=base+' WHERE '+scope+' ORDER BY '+order
+                    binds['actor']=user['id_usuario']
+            results[table]=query(connection,sql+' FETCH FIRST 2001 ROWS ONLY',binds)
         if any(len(rows)>2000 for rows in results.values()):
             raise AppError('Un catálogo supera 2000 registros. Se requiere ampliar el selector con búsqueda paginada.',409)
         return results
 
-    def dashboard(self,connection):
+    def dashboard(self,connection,user=None):
+        if user is not None and user['rol'] not in MANAGERS:
+            actor=dict(actor=user['id_usuario'])
+            role=user['rol']
+            if role=='OPERADOR':
+                states=query(connection,'SELECT estado,COUNT(*) AS total FROM incidencia WHERE id_usuario=:actor GROUP BY estado',actor)
+                incidents=query(connection,'''SELECT i.id_incidencia,a.codigo_activo,i.descripcion,i.prioridad,i.estado,i.fecha_reporte
+                    FROM incidencia i JOIN activo a ON a.id_activo=i.id_activo WHERE i.id_usuario=:actor
+                    ORDER BY i.id_incidencia DESC FETCH FIRST 5 ROWS ONLY''',actor)
+                return dict(role=role,estados=states,incidencias=incidents)
+            if role=='TECNICO':
+                states=query(connection,'SELECT estado,COUNT(*) AS total FROM orden_trabajo WHERE id_usuario_asignado=:actor GROUP BY estado',actor)
+                orders=query(connection,'''SELECT o.id_orden,o.estado,i.prioridad,a.codigo_activo,i.descripcion
+                    FROM orden_trabajo o JOIN incidencia i ON i.id_incidencia=o.id_incidencia JOIN activo a ON a.id_activo=i.id_activo
+                    WHERE o.id_usuario_asignado=:actor AND o.estado NOT IN ('FINALIZADA','CANCELADA')
+                    ORDER BY CASE i.prioridad WHEN 'CRITICA' THEN 1 WHEN 'ALTA' THEN 2 WHEN 'MEDIA' THEN 3 ELSE 4 END,o.id_orden
+                    FETCH FIRST 10 ROWS ONLY''',actor)
+                preventive=query(connection,'''SELECT m.id_mantenimiento,m.descripcion,m.fecha_programada,a.codigo_activo
+                    FROM mantenimiento_preventivo m JOIN activo a ON a.id_activo=m.id_activo
+                    WHERE m.id_usuario_responsable=:actor AND m.estado IN ('PROGRAMADO','EN_PROCESO')
+                    ORDER BY m.fecha_programada FETCH FIRST 5 ROWS ONLY''',actor)
+                return dict(role=role,estados=states,ordenes=orders,preventivos=preventive)
+            raise AppError('Rol no autorizado.',403)
         stats={
          'Activos operativos':"SELECT COUNT(*) AS value FROM activo WHERE estado='OPERATIVO'",
          'Incidencias abiertas':"SELECT COUNT(*) AS value FROM incidencia WHERE estado IN ('REPORTADA','EN_REVISION','EN_PROCESO')",

@@ -45,7 +45,9 @@ const run=code=>vm.runInContext(code,context);
   elements.get('#detail').close();
   if(metadata[table].writable){await run('openEditor(null)');for(const field of metadata[table].fields)assert.ok(elements.has('#field-'+field.name),table+' '+field.name);elements.get('#editor').close();}
  }
- await run("render('incidencia')");await run('openEditor(null)');
+ assert.ok(!elements.get('#navigation').innerHTML.includes('nav-report-failure'));
+ assert.ok(!elements.get('#content').innerHTML.includes('dashboard-report-failure'));
+ await run("user.rol='TECNICO';metadata.incidencia.writable=true;render('incidencia')");await run('openEditor(null)');
  elements.get('#record-form').formData={id_activo:'1',descripcion:'PRUEBA LOCAL',prioridad:'ALTA',estado:'REPORTADA'};
  await elements.get('#record-form').listeners.submit({preventDefault(){},target:elements.get('#record-form')});
  const saved=calls.filter(call=>call.path==='/api/records/incidencia'&&call.options.method==='POST').pop();
@@ -61,7 +63,7 @@ const run=code=>vm.runInContext(code,context);
  await elements.get('#cancel-editor').listeners.click();
  assert.equal(run('pendingReport'),null);
  assert.equal(elements.get('#editor').open,false);
- await run("render('consumo_repuesto')");await run('openEditor(null)');rejectSave=true;
+ await run("user.rol='ADMINISTRADOR';render('consumo_repuesto')");await run('openEditor(null)');rejectSave=true;
  elements.get('#record-form').formData={id_intervencion:'1',id_repuesto:'1',cantidad:'10',precio_unitario:'12'};
  await elements.get('#record-form').listeners.submit({preventDefault(){},target:elements.get('#record-form')});
  assert.equal(elements.get('#form-error').textContent,'Stock insuficiente');assert.ok(elements.get('#editor').open);

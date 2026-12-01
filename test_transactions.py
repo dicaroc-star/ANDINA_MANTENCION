@@ -140,7 +140,7 @@ class IntegrationTests(unittest.TestCase):
     def setup_order(self):
         location=self.save('ubicacion',dict(nombre='UBICACION TEST'))
         asset=self.save('activo',dict(codigo_activo='TEST-1',nombre='ACTIVO TEST',id_ubicacion=location))
-        incident=self.save('incidencia',dict(id_activo=asset,descripcion='INCIDENCIA TEST'))
+        incident=self.save('incidencia',dict(id_activo=asset,descripcion='INCIDENCIA TEST'),actor={**self.actor,'rol':'OPERADOR'})
         order=self.save('orden_trabajo',dict(id_incidencia=incident,id_usuario_asignado=1))
         return asset,incident,order
     def start_order(self,order):

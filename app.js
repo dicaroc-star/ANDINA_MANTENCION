@@ -158,7 +158,7 @@ function display(table,column,value) {
   return String(value);
 }
 async function render(table) {
-  if(!user) return;
+  if(!user || (table!=='dashboard' && !metadata[table])) return;
   const request=++generation; ++listGeneration; clearTimeout(searchTimer); current=table; page=1;
   $('#breadcrumb').textContent=title(table);
   document.querySelectorAll('[data-view]').forEach(button=>{button.classList.toggle('active',button.dataset.view===table);if(button.dataset.view===table)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
@@ -166,9 +166,10 @@ async function render(table) {
   try {
     if(table==='dashboard') {
       const dashboard=await api('/api/dashboard'); if(request!==generation)return;
-      $('#content').innerHTML=stitchDashboard(dashboard);
+      $('#content').innerHTML=dashboard.role?roleDashboard(dashboard):stitchDashboard(dashboard);
+      $('#content').querySelectorAll('[data-role-view]').forEach(button=>button.addEventListener('click',()=>render(button.dataset.roleView)));
       $('#dashboard-report-failure')?.addEventListener('click',reportFailure);
-      $('#open-incidents').addEventListener('click',()=>render('incidencia'));
+      $('#open-incidents')?.addEventListener('click',()=>render('incidencia'));
       document.querySelectorAll('[data-dashboard-incident]').forEach(button=>button.addEventListener('click',async()=>{
         const identifier=Number(button.dataset.dashboardIncident);await render('incidencia');
         if(current!=='incidencia'||!user)return;
@@ -180,7 +181,7 @@ async function render(table) {
       const spec=metadata[table];
       const states=spec.fields.find(field=>field.name==='estado')?.options;
       $('#content').innerHTML=heading(table,table==='historial_estado'?'Trazabilidad automática de los estados de las órdenes.':'Consulta, busca y gestiona los registros de este módulo.')+`<div class="filters"><div><label for="search">Buscar por ID o texto</label><input id="search" type="search" placeholder="Escribe para buscar…" maxlength="150"></div>${states?`<div><label for="state-filter">Estado</label><select id="state-filter"><option value="">Todos</option>${states.map(state=>`<option>${state}</option>`).join('')}</select></div>`:''}<button id="clear" class="secondary">Limpiar</button>${spec.writable?'<button id="new-record" class="primary">+ Nuevo registro</button>':''}</div><section class="card"><div id="records" aria-live="polite"></div><div class="pagination"><span id="page-info"></span><div><button id="previous" class="secondary">← Anterior</button><button id="next" class="secondary">Siguiente →</button></div></div></section><p class="muted small">${table==='consumo_repuesto'?'Al guardar se descuenta stock. Al corregir un consumo se ajusta la diferencia en la misma transacción.':table==='usuario'?'Solo administradores. Una contraseña vacía conserva la actual al editar. Guardar cierra las sesiones de ese usuario.':table==='orden_trabajo'?'Flujo: PENDIENTE → ASIGNADA → EN_PROCESO → FINALIZADA. También puedes cancelar una orden no finalizada.':'Los registros se conservan para mantener sus relaciones. Usa los estados disponibles para desactivar o cancelar.'}</p>`;
-      if(table==='orden_trabajo'){
+      if(table==='orden_trabajo' && ['ADMINISTRADOR','SUPERVISOR'].includes(user.rol)){
         let markup=$('#content').innerHTML;
         markup=markup.slice(markup.indexOf('<div class="filters">')).replace('<button id="new-record" class="primary">+ Nuevo registro</button>','');
         let original=stitchOrderSummary().replace('id="new-order-from-model"','id="new-record"');
@@ -367,3 +368,17 @@ start();
 
 
 $('#copy-ticket')?.addEventListener('click',async()=>{if(reportReceipt){try{await navigator.clipboard.writeText(reportReceipt.code);notify('Código de reporte copiado.');}catch(_){notify('Selecciona y copia el código mostrado.',true);}}});
+
+function roleDashboard(data) {
+  const tech=data.role==='TECNICO';
+  const states=tech?['PENDIENTE','ASIGNADA','EN_PROCESO','FINALIZADA']:['REPORTADA','EN_REVISION','EN_PROCESO','RESUELTA'];
+  const counts=Object.fromEntries((data.estados||[]).map(r=>[r.estado,r.total]));
+  const shortcuts=tech?[['orden_trabajo','Mis órdenes'],['intervencion','Registrar intervenciones'],['activo','Consultar máquinas'],['historial_estado','Historial de órdenes'],['repuesto','Consultar repuestos'],['consumo_repuesto','Registrar consumo'],['mantenimiento_preventivo','Mis preventivos']]:[['incidencia','Mis reportes']];
+  const cards=states.map(state=>`<article class="reference-kpi"><div><span>${esc(state.replaceAll('_',' '))}</span></div><strong>${esc(counts[state]||0)}</strong></article>`).join('');
+  const items=tech?(data.ordenes||[]):(data.incidencias||[]);
+  const records=items.map(r=>`<tr><td>#${esc(tech?r.id_orden:r.id_incidencia)} · ${esc(r.codigo_activo)}</td><td>${esc(r.descripcion)}</td><td>${stateBadge(r.prioridad)}</td><td>${stateBadge(r.estado)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No hay registros pendientes de mostrar.</td></tr>';
+  return heading('dashboard',tech?'Mi jornada de mantenimiento':'Seguimiento de mis incidencias')+reportShortcut()+
+    `<div class="reference-kpis">${cards}</div><section class="reference-incidents"><div class="reference-table-heading"><h2>${tech?'Mis órdenes por criticidad':'Mis últimas incidencias'}</h2></div><div class="table-scroll"><table><thead><tr><th>Equipo</th><th>Descripción</th><th>Prioridad</th><th>Estado</th></tr></thead><tbody>${records}</tbody></table></div></section>`+
+    (tech?`<section class="reference-chart"><h2>Mis próximos preventivos</h2><div class="reference-preventives">${(data.preventivos||[]).map(r=>`<article><div><strong>${esc(r.codigo_activo)}</strong><p>${esc(r.descripcion)}</p><small>${esc(String(r.fecha_programada).slice(0,10))}</small></div></article>`).join('')||'<p>Sin preventivos asignados.</p>'}</div></section>`:'')+
+    `<section class="reference-chart"><h2>Accesos rápidos</h2><div class="filters">${shortcuts.filter(([key])=>metadata[key]).map(([key,label])=>`<button class="secondary" data-role-view="${key}">${esc(label)}</button>`).join('')}</div></section>`;
+}

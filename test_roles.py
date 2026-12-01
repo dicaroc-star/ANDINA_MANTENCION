@@ -38,12 +38,17 @@ class RoleWorkflowTests(unittest.TestCase):
         self.assertEqual(self.row('repuesto',part)['stock_actual'],3)
         with self.assertRaises(AppError):self.save('consumo_repuesto',dict(id_intervencion=intervention,id_repuesto=part,cantidad=1,precio_unitario=10),actor=other)
         with self.assertRaises(AppError):self.save('orden_trabajo',dict(id_incidencia=incident,id_usuario_asignado=technician['id_usuario']),actor=operator)
+        self.assertEqual(self.service.list_rows(self.connection,'orden_trabajo','TECNICO',user=technician)['total'],1)
+        self.assertEqual(self.service.list_rows(self.connection,'orden_trabajo','TECNICO',user=other)['total'],0)
+        self.assertEqual(self.service.list_rows(self.connection,'incidencia','OPERADOR',user=operator)['total'],1)
+        with self.assertRaises(AppError):
+            self.service.list_rows(self.connection,'orden_trabajo','OPERADOR',user=operator)
         end=(datetime.now()+timedelta(minutes=2)).isoformat()
         self.save('orden_trabajo',self.edit('orden_trabajo',order,estado='FINALIZADA',fecha_inicio=start,fecha_fin=end),order,actor=supervisor)
         self.assertEqual(self.connection.db.execute('SELECT COUNT(*) FROM historial_estado WHERE id_orden=?',(order,)).fetchone()[0],3)
-        self.assertFalse(self.service.metadata('SUPERVISOR',supervisor)['usuario']['writable'])
+        self.assertNotIn('usuario',self.service.metadata('SUPERVISOR',supervisor))
         self.assertTrue(self.service.metadata('TECNICO',technician)['intervencion']['writable'])
-        self.assertFalse(self.service.metadata('OPERADOR',operator)['activo']['writable'])
+        self.assertNotIn('activo',self.service.metadata('OPERADOR',operator))
         self.assertNotIn('usuario',self.service.metadata('OPERADOR',operator))
 
     def test_alternate_admin_can_manage_and_inactive_users_cannot(self):

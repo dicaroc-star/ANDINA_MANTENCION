@@ -245,7 +245,7 @@ function canEdit(table,row) {
 function openDetail(row) {
   const spec=metadata[current];$('#detail-title').textContent=`${spec.title} · #${row[spec.pk]}`;
   $('#detail-content').classList.toggle('order-detail',current==='orden_trabajo');
-  $('#detail-content').innerHTML=current==='orden_trabajo'?stitchOrderDetail(row):'<dl class="record-detail-data">'+spec.columns.map(col=>`<dt>${esc(fieldLabel(current,col))}</dt><dd>${esc(display(current,col,row[col]))}</dd>`).join('')+'</dl>';
+  $('#detail-content').innerHTML=current==='orden_trabajo'?stitchOrderDetail(row):`<section class="am-detail-hero"><span>ANDINA MANTENCIÓN · ${esc(spec.title)}</span><h3>${esc(row.nombre||row.codigo_activo||row.codigo_repuesto||'Registro #'+row[spec.pk])}</h3>${row.estado?stateBadge(row.estado):''}</section><dl class="am-detail-grid">${spec.columns.map(col=>`<div class="am-detail-tile"><dt>${esc(fieldLabel(current,col))}</dt><dd>${['estado','prioridad'].includes(col)?stateBadge(row[col]):esc(display(current,col,row[col]))}</dd></div>`).join('')}</dl>`;
   if(current==='incidencia'){
     $('#detail-content').innerHTML+='<section id="incident-photos" class="incident-photos" aria-live="polite">Cargando fotografías…</section>';
     loadIncidentPhotos(row.id_incidencia);
@@ -269,9 +269,9 @@ async function openEditor(row,preset={}) {
   try{lookups=await api('/api/lookups');}catch(error){notify(error.message,true);return;}
   if(current!==table || !user)return;
   editing=row; const spec=metadata[table];$('#record-form').reset();$('#form-error').textContent='';
-  $('#editor-title').textContent=`${row?'Editar':'Nuevo registro'} · ${spec.title}`;
+  $('#editor-title').textContent=table==='usuario'?(row?'Editar acceso':'Crear acceso de usuario'):`${row?'Editar':'Nuevo registro'} · ${spec.title}`;
   $('#editor').classList.toggle('report-editor',table==='incidencia'&&!row);
-  $('#save-record').textContent=table==='incidencia'&&!row?'Enviar reporte a mantenimiento →':'Guardar cambios';
+  $('#save-record').textContent=table==='incidencia'&&!row?'Enviar reporte a mantenimiento →':table==='usuario'&&!row?'Crear acceso':'Guardar cambios';
   $('#editor-note').textContent=table==='consumo_repuesto'?'El stock se ajustará al guardar. No se permite stock negativo.':table==='orden_trabajo'?'Cada cambio de estado se registra en el historial. Completa las fechas al iniciar o finalizar.':'Completa los datos del registro. Los campos con * son obligatorios.';
   $('#fields').innerHTML=spec.fields.map(field=>{
     const name=field.name,id='field-'+name;let value=row?.[name]??preset[name]??field.default??'';
@@ -287,7 +287,7 @@ async function openEditor(row,preset={}) {
     } else if(field.kind==='text'&&field.length>=500)control=`<textarea id="${id}" name="${name}" maxlength="${field.length}" rows="3" ${required}>${esc(value)}</textarea>`;
     else {const type={integer:'number',money:'number',datetime:'datetime-local',date:'date',email:'email'}[field.kind]||'text';control=`<input id="${id}" name="${name}" type="${type}" value="${esc(value)}" ${required} ${field.length?`maxlength="${field.length}"`:''} ${field.minimum===undefined?'':`min="${field.minimum}" max="${field.maximum}"`} ${['money','integer','datetime'].includes(field.kind)?`step="${field.kind==='money'?'.01':'1'}"`:''}>`;}
     return `<div class="${field.length>=500?'span-two':''} field-${name}"><label for="${id}">${esc(field.label)}${field.required?' *':''}</label>${control}</div>`;
-  }).join('')+(table==='usuario'?`<div class="span-two"><label for="field-password">${row?'Nueva contraseña (vacía para conservar)':'Contraseña inicial *'}</label><input id="field-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" ${row?'':'required'}><small>Entre 12 y 128 caracteres. El servidor guarda solo su hash.</small></div>`:'');
+  }).join('')+(table==='usuario'?`<div class="span-two"><label for="field-password">${row?'Nueva contraseña (vacía para conservar)':'Contraseña inicial *'}</label><input id="field-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" ${row?'':'required'}><small>Entre 12 y 128 caracteres. Usa una contraseña segura. Nunca se muestra ni se almacena en texto plano.</small></div>`:'');
   if(table==='incidencia'&&!row){
     $('#editor-title').textContent='Reportar una falla técnica';
     $('#fields').innerHTML=stitchReportFields(preset);

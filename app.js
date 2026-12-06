@@ -51,6 +51,7 @@ async function enter(result) {
   $('#navigation').innerHTML=stitchNavigation(metadata);
   $('#nav-report-failure')?.addEventListener('click',reportFailure);
   $('#navigation').querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>render(button.dataset.view)));
+  installMobileNav();
   $('#login').hidden=true; $('#app').hidden=false; $('#message').hidden=true;
   $('#connection-status').textContent='● Oracle conectado';
   await render('dashboard');
@@ -166,6 +167,7 @@ async function render(table) {
   if(!user || (table!=='dashboard' && !metadata[table])) return;
   const request=++generation; ++listGeneration; clearTimeout(searchTimer); current=table; page=1;
   $('#breadcrumb').textContent=title(table);
+  document.querySelectorAll('[data-mobile-view]').forEach(b=>{b.classList.toggle('active',b.dataset.mobileView===table);if(b.dataset.mobileView===table)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   document.querySelectorAll('[data-view]').forEach(button=>{button.classList.toggle('active',button.dataset.view===table);if(button.dataset.view===table)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
   $('#content').innerHTML='<p class="empty" role="status">Consultando Oracle…</p>';
   try {
@@ -219,6 +221,15 @@ async function loadRows() {
     rows=result.rows;total=result.total;
     const spec=metadata[table], cols=[spec.pk,...(preferredColumns[table]||spec.fields.map(field=>field.name))];
     container.innerHTML=(table==='orden_trabajo'&&rows.length)?stitchOrderRows(rows):rows.length?`<div class="table-scroll"><table><thead><tr>${cols.map(col=>`<th>${esc(fieldLabel(table,col))}</th>`).join('')}<th>Acciones</th></tr></thead><tbody>${rows.map((row,index)=>`<tr>${cols.map(col=>`<td class="wrap" title="${esc(display(table,col,row[col]))}">${['estado','prioridad'].includes(col)?stateBadge(row[col]):esc(display(table,col,row[col]))}</td>`).join('')}<td><div class="row-actions"><button class="text-button" data-detail="${index}">Detalle</button>${canEdit(table,row)?`<button class="text-button" data-edit="${index}">Editar</button>`:''}${table==='usuario'&&user.rol==='ADMINISTRADOR'&&Number(row.id_usuario)!==Number(user.id_usuario)?`<button class="text-button" data-delete-user="${index}">Eliminar definitivamente</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No hay registros que coincidan con estos filtros.</p>';
+    if(rows.length){
+      const mobile=rows.map((row,index)=>{
+        const heading=row.nombre||row.codigo_activo||row.codigo_repuesto||('Registro #'+row[spec.pk]);
+        const code=row.codigo_activo||row.codigo_repuesto||('#'+row[spec.pk]);
+        const details=cols.filter(col=>![spec.pk,'nombre','codigo_activo','codigo_repuesto','estado'].includes(col));
+        return `<article class="am-mobile-record"><header><div class="am-mobile-icon">${navIcon(table)}</div><div class="am-mobile-identity"><small>${esc(code)}</small><h3>${esc(heading)}</h3></div>${row.estado?stateBadge(row.estado):''}</header><dl>${details.map(col=>`<div><dt>${esc(fieldLabel(table,col))}</dt><dd>${col==='prioridad'?stateBadge(row[col]):esc(display(table,col,row[col]))}</dd></div>`).join('')}</dl><div class="am-mobile-actions"><button class="secondary" data-detail="${index}">Ver ficha</button>${canEdit(table,row)?`<button class="secondary" data-edit="${index}">Editar</button>`:''}${table==='activo'&&metadata.incidencia?.writable&&row.estado!=='INACTIVO'?`<a class="primary" href="/?reportar=${encodeURIComponent(row.codigo_activo)}">Reportar falla</a>`:''}${table==='usuario'&&user.rol==='ADMINISTRADOR'&&Number(row.id_usuario)!==Number(user.id_usuario)?`<button class="secondary" data-delete-user="${index}">Eliminar definitivamente</button>`:''}</div></article>`;
+      }).join('');
+      container.innerHTML='<div class="am-desktop-records">'+container.innerHTML+'</div><div class="am-mobile-records"><div class="am-mobile-summary"><div><small>Total de resultados</small><strong>'+esc(total)+'</strong></div><div><small>En esta página</small><strong>'+esc(rows.length)+'</strong></div></div>'+mobile+'</div>';
+    }
     container.querySelectorAll('[data-detail]').forEach(button=>button.addEventListener('click',()=>openDetail(rows[Number(button.dataset.detail)])));
     container.querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',()=>openEditor(rows[Number(button.dataset.edit)])));
     container.querySelectorAll('[data-delete-user]').forEach(button=>button.addEventListener('click',async()=>{
@@ -396,4 +407,18 @@ function roleDashboard(data) {
     <section class="reference-chart"><h2>Accesos rápidos</h2><div class="filters">${shortcuts.filter(([key])=>metadata[key]).map(([key,label])=>`<button class="secondary" data-role-view="${key}">${navIcon(key)} ${esc(label)}</button>`).join('')}</div></section>
     <section class="reference-incidents"><div class="reference-table-heading"><h2>${tech?'Mis órdenes':'Últimos reportes'}</h2></div><div class="table-scroll"><table><thead><tr><th>Equipo</th><th>Descripción</th><th>Prioridad</th><th>Estado</th></tr></thead><tbody>${records}</tbody></table></div></section>
     ${tech?`<section class="reference-chart"><h2>Próximos preventivos</h2><div class="reference-preventives">${(data.preventivos||[]).map(r=>`<article><div><strong>${esc(r.codigo_activo)}</strong><p>${esc(r.descripcion)}</p><small>${esc(String(r.fecha_programada).slice(0,10))}</small></div></article>`).join('')||'<p class="reference-empty">Sin preventivos asignados.</p>'}</div></section>`:''}</div>`;
+}
+
+function installMobileNav(){
+  document.querySelector('#am-mobile-nav')?.remove();
+  const nav=document.createElement('nav');nav.id='am-mobile-nav';nav.setAttribute('aria-label','Navegación móvil');
+  const choices=[['dashboard','Inicio'],['activo','Activos'],['orden_trabajo','Órdenes'],['incidencia','Fallas']].filter(([key])=>key==='dashboard'||metadata[key]).slice(0,3);
+  nav.innerHTML=choices.map(([key,label])=>`<button type="button" data-mobile-view="${key}">${navIcon(key)}<span>${label}</span></button>`).join('')+'<button type="button" id="am-mobile-more" aria-expanded="false">☰<span>Más</span></button><div id="am-mobile-menu" hidden></div>';
+  $('#app').append(nav);
+  const menu=nav.querySelector('#am-mobile-menu');
+  menu.innerHTML=menuOrder.filter(key=>metadata[key]).map(key=>`<button type="button" data-mobile-view="${key}">${navIcon(key)}<span>${esc(metadata[key].title)}</span></button>`).join('')+'<button type="button" id="am-mobile-logout">Cerrar sesión</button>';
+  const more=nav.querySelector('#am-mobile-more');
+  more.addEventListener('click',()=>{menu.hidden=!menu.hidden;more.setAttribute('aria-expanded',String(!menu.hidden));});
+  nav.querySelectorAll('[data-mobile-view]').forEach(b=>b.addEventListener('click',()=>{menu.hidden=true;more.setAttribute('aria-expanded','false');render(b.dataset.mobileView);}));
+  nav.querySelector('#am-mobile-logout').addEventListener('click',()=>$('#logout').click());
 }

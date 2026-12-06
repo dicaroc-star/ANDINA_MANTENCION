@@ -86,3 +86,20 @@ dialog::backdrop{background:#00242866;backdrop-filter:blur(2px)}
 #content .qr-ficha-actions p{font-size:12px;color:#526b6e;margin:0}
 @media(min-width:1100px){#content .qr-ficha{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}#content .qr-ficha-hero{grid-column:1/-1}#content .qr-ficha-tile.wide{grid-column:auto}}
 @media(max-width:760px){#content .qr-ficha{gap:12px}#content .qr-ficha-hero{padding:18px}#content .qr-ficha-panel{padding:14px}}
+
+/* Shared professional record detail system */
+#detail-content .am-detail-hero{grid-column:1/-1;background:#103c3b;color:white;border-radius:14px;padding:20px;display:grid;gap:10px}
+#detail-content .am-detail-hero>span:first-child{font-size:10px;letter-spacing:.1em;color:#b9e5d9;font-weight:700}
+#detail-content .am-detail-hero h3{font-size:23px;line-height:1.2;margin:0;color:white;overflow-wrap:anywhere}
+#detail-content .am-detail-hero .state-badge{justify-self:start}
+#detail-content .am-detail-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0;width:100%}
+#detail-content .am-detail-tile{min-width:0;background:#f1f5f5;border:1px solid #e1e9e9;border-radius:10px;padding:12px}
+#detail-content .am-detail-tile dt{font-size:11px;color:#526b6e;font-weight:600;letter-spacing:0;text-transform:none}
+#detail-content .am-detail-tile dd{font-size:14px;font-weight:600;color:#16363b;background:none;margin:5px 0 0;padding:0;overflow-wrap:anywhere}
+#detail-content .asset-qr,#detail-content .incident-photos{grid-column:1/-1}
+#editor:not(.report-editor) #fields input,#editor:not(.report-editor) #fields select,#editor:not(.report-editor) #fields textarea{min-height:44px;border-radius:8px}
+#editor:not(.report-editor) #fields label{font-weight:600;color:#103c3b}
+#editor:not(.report-editor) #fields small{display:block;margin-top:6px;color:#526b6e}
+[data-delete-user]{color:#a52b32!important;font-weight:600}
+[data-delete-user]:hover{background:#fcebed}
+@media(max-width:480px){#detail-content .am-detail-hero{padding:16px}#detail-content .am-detail-grid{gap:8px}#detail-content .am-detail-tile{padding:10px}#detail-content .am-detail-tile dd{font-size:13px}}

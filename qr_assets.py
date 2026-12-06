@@ -11,9 +11,10 @@ def image(origin,code):
     qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M,box_size=8,border=4)
     qr.add_data(report_url(origin,code))
     qr.make(fit=True)
+    qr.box_size=max(8,520//(qr.modules_count+2*qr.border))
     symbol=qr.make_image(fill_color='black',back_color='white').convert('RGB')
-    w=max(600,symbol.width+100)
-    h=w+240
+    w=max(600,symbol.width+48)
+    h=160+symbol.height+155
     green='#103c3b'
     label=Image.new('RGB',(w,h),'white')
     d=ImageDraw.Draw(label)
@@ -33,13 +34,13 @@ def image(origin,code):
             size-=1
         return font(size)
     title='Andina Mantención'
-    d.text((150,52),title,font=fitted(title,38,w-180),fill='white')
-    d.text((150,98),'Gestión de activos',font=font(24),fill='#9ce8cb')
-    label.paste(symbol,((w-symbol.width)//2,160+(w-60-symbol.height)//2))
+    d.text((150,52),title,font=fitted(title,44,w-180),fill='white')
+    d.text((150,98),'Gestión de activos',font=font(28),fill='#9ce8cb')
+    label.paste(symbol,((w-symbol.width)//2,160))
     d.rounded_rectangle((24,h-135,w-25,h-24),radius=18,fill=green)
-    d.text((w//2,h-112),'ESCANEA PARA REPORTAR UNA FALLA',font=fitted('ESCANEA PARA REPORTAR UNA FALLA',26,w-70),fill='white',anchor='mt')
+    d.text((w//2,h-112),'ESCANEA PARA REPORTAR UNA FALLA',font=fitted('ESCANEA PARA REPORTAR UNA FALLA',32,w-70),fill='white',anchor='mt')
     asset='ACTIVO: '+str(code)
-    d.text((w//2,h-65),asset,font=fitted(asset,32,w-70),fill='#ffbd78',anchor='mt')
+    d.text((w//2,h-65),asset,font=fitted(asset,38,w-70),fill='#ffbd78',anchor='mt')
     out=BytesIO()
     label.save(out,format='PNG',dpi=(300,300))
     return out.getvalue()

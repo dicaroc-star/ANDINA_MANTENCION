@@ -28,7 +28,7 @@ def image(origin,code):
     d.line([(x+53,y+70),(x+53,y+31),(x+68,y+51),(x+83,y+31),(x+83,y+70)],fill='white',width=7,joint='curve')
     d.ellipse((x+75,y+12,x+85,y+22),fill='#ffbd78')
     def font(size):
-        return ImageFont.load_default(size=size)
+        return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', size=size)
     def fitted(text,size,maxwidth):
         while size>10 and d.textlength(text,font=font(size))>maxwidth:
             size-=1

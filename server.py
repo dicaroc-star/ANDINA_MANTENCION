@@ -234,6 +234,18 @@ class Handler(BaseHTTPRequestHandler):
                     if scope and not one(connection,'SELECT id_evidencia FROM incidencia_evidencia WHERE id_evidencia=:id AND id_incidencia IN (SELECT id_incidencia FROM incidencia WHERE '+scope+')',dict(id=int(path.rsplit('/',1)[1]),actor=user['id_usuario'])):
                         raise AppError('Evidencia no autorizada.',403)
                     self.respond(200,evidence.read(connection,int(path.rsplit('/',1)[1])),'image/jpeg')
+                elif path=='/api/usuarios/eliminar' and mutation:
+                    identifier=body.get('id')
+                    if type(identifier) is not int or identifier<=0:
+                        raise AppError('Identificador inválido.')
+                    try:
+                        self.app.service.delete_user(connection,identifier,user)
+                        connection.commit()
+                    except Exception:
+                        connection.rollback()
+                        raise
+                    self.app.sessions.revoke_user(identifier)
+                    self.respond(200,dict(ok=True))
                 elif path.startswith('/api/records/'):
                     table=path.removeprefix('/api/records/')
                     if table not in TABLES:
@@ -277,6 +289,7 @@ class Handler(BaseHTTPRequestHandler):
             detail=error.args[0] if error.args else None
             code=getattr(detail,'code',0)
             messages={1:'Ya existe un registro con ese código, nombre o correo.',
+                      2292:'El usuario tiene registros asociados. Desactívalo para conservar el historial.',
                       2291:'La referencia seleccionada ya no existe. Actualiza la lista.',
                       2290:'El registro no cumple una restricción del modelo de datos.',
                       1400:'Falta un campo obligatorio.',12899:'Un texto supera la longitud permitida.',

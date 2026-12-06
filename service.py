@@ -379,6 +379,31 @@ class Service:
                  VALUES (:order_id,:user_id,:previous,:next,:note)''',dict(order_id=identifier,user_id=user['id_usuario'],previous=old['estado'] if old else None,next=clean['estado'],note='Cambio registrado desde AndinaMantención.'))
         return identifier
 
+    def delete_user(self,connection,identifier,user):
+        if user['rol']!='ADMINISTRADOR':
+            raise AppError('Solo el administrador puede eliminar usuarios.',403)
+        if identifier==user['id_usuario']:
+            raise AppError('No puedes eliminar tu propia cuenta.',409)
+        one(connection,"SELECT id_rol FROM rol WHERE nombre='ADMINISTRADOR' FOR UPDATE WAIT 5")
+        actor=self.user(connection,user['id_usuario'])
+        if not actor or actor['rol']!='ADMINISTRADOR' or actor['estado']!='ACTIVO':
+            raise AppError('No tienes permiso para eliminar usuarios.',403)
+        target=self.require(connection,'usuario',identifier,lock=True)
+        if target['correo'].strip().lower()==OWNER_EMAIL:
+            raise AppError('La cuenta propietaria está protegida.',409)
+        # Reject all dependent records, including foreign keys with cascade rules.
+        refs=query(connection,"""SELECT c.table_name, cc.column_name
+            FROM user_constraints c JOIN user_cons_columns cc ON cc.constraint_name=c.constraint_name
+            JOIN user_constraints p ON p.constraint_name=c.r_constraint_name
+            WHERE c.constraint_type='R' AND c.r_owner=USER AND p.table_name='USUARIO'""")
+        for ref in refs:
+            table=ref['table_name'].replace('"','""')
+            column=ref['column_name'].replace('"','""')
+            if one(connection,f'SELECT COUNT(*) AS total FROM "{table}" WHERE "{column}"=:id',dict(id=identifier))['total']:
+                raise AppError('El usuario tiene registros asociados. Desactívalo para conservar el historial.',409)
+        with connection.cursor() as cursor:
+            cursor.execute('DELETE FROM usuario WHERE id_usuario=:id',dict(id=identifier))
+
     def require(self,connection,table,identifier,lock=False):
         # Solamente se llama con constantes internas o referencias del contrato.
         names=columns(table)

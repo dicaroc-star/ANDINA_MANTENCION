@@ -103,3 +103,38 @@ dialog::backdrop{background:#00242866;backdrop-filter:blur(2px)}
 [data-delete-user]{color:#a52b32!important;font-weight:600}
 [data-delete-user]:hover{background:#fcebed}
 @media(max-width:480px){#detail-content .am-detail-hero{padding:16px}#detail-content .am-detail-grid{gap:8px}#detail-content .am-detail-tile{padding:10px}#detail-content .am-detail-tile dd{font-size:13px}}
+
+/* AM mobile workspace */
+.am-mobile-records,#am-mobile-nav{display:none}
+@media(max-width:760px){
+#app:not([hidden]) #am-mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:60;background:#103c3b;color:white;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:4px;justify-content:space-around;box-shadow:0 -4px 20px #103c3b22}
+#am-mobile-nav>button{flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;background:none;border:0;font-size:11px}
+#am-mobile-nav>button.active{color:#ffbd78;background:#ffffff12;border-radius:10px}
+#am-mobile-nav svg{width:22px;height:22px}
+#am-mobile-menu:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;position:absolute;bottom:100%;left:10px;right:10px;background:white;color:#103c3b;padding:12px;border-radius:16px;box-shadow:0 0 30px #0003;max-height:55vh;overflow:auto}
+#am-mobile-menu button{display:flex;align-items:center;gap:8px;text-align:left;padding:10px;min-height:44px;background:#f1f5f5;border-radius:8px;font-size:12px}
+#am-mobile-menu button.active{background:#dcece8}
+#app .stitch-workspace{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+#records .am-desktop-records{display:none}
+#records .am-mobile-records{display:grid;gap:12px;padding:10px}
+.am-mobile-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.am-mobile-summary>div{padding:12px;background:#e8f2ef;border-radius:12px;color:#103c3b}
+.am-mobile-summary small,.am-mobile-summary strong{display:block}
+.am-mobile-summary strong{font-size:24px}
+.am-mobile-record{background:white;border:1px solid #dce5e7;border-radius:16px;padding:14px;display:grid;gap:12px;min-width:0}
+.am-mobile-record header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.am-mobile-icon{width:44px;height:44px;display:grid;place-items:center;background:#e8f2ef;color:#103c3b;border-radius:12px;flex:none}
+.am-mobile-icon svg{width:24px;height:24px}
+.am-mobile-identity{flex:1;min-width:100px}
+.am-mobile-identity small{color:#526b6e;font-size:11px}
+.am-mobile-identity h3{font-size:16px;font-weight:700;color:#103c3b;overflow-wrap:anywhere;margin:0}
+.am-mobile-record dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.am-mobile-record dl>div{background:#f1f5f5;border-radius:8px;padding:10px;min-width:0}
+.am-mobile-record dt{font-size:11px;color:#526b6e}
+.am-mobile-record dd{margin:4px 0 0;font-size:13px;overflow-wrap:anywhere;font-weight:600}
+.am-mobile-actions{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid #e5eded;padding-top:12px}
+.am-mobile-actions>*{flex:1 1 120px;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px}
+#content .reference-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#content .reference-kpi{padding:12px;min-width:0}
+#content .reference-kpi strong{font-size:24px}
+}

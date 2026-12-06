@@ -212,7 +212,7 @@ class Service:
         statements={
          'rol':"SELECT id_rol AS id,nombre AS label FROM rol ORDER BY nombre",
          'ubicacion':"SELECT id_ubicacion AS id,nombre AS label FROM ubicacion ORDER BY nombre",
-         'activo':"SELECT id_activo AS id,codigo_activo,codigo_activo||' · '||nombre AS label,estado,id_ubicacion FROM activo ORDER BY codigo_activo",
+         'activo':"SELECT id_activo AS id,codigo_activo,nombre,marca,modelo,codigo_activo||' · '||nombre AS label,estado,id_ubicacion,(SELECT MAX(v.fecha_fin) FROM intervencion v JOIN orden_trabajo o ON o.id_orden=v.id_orden JOIN incidencia i ON i.id_incidencia=o.id_incidencia WHERE i.id_activo=a.id_activo) AS ultima_mantencion FROM activo a ORDER BY codigo_activo",
          'usuario':"SELECT id_usuario AS id,nombre||' '||apellido AS label,estado FROM usuario ORDER BY nombre,apellido",
          'incidencia':"SELECT id_incidencia AS id,'#'||id_incidencia||' · '||SUBSTR(descripcion,1,90) AS label,estado,id_activo,prioridad FROM incidencia ORDER BY id_incidencia DESC",
          'orden_trabajo':"SELECT id_orden AS id,'Orden #'||id_orden||' · '||estado AS label,estado,id_usuario_asignado FROM orden_trabajo ORDER BY id_orden DESC",

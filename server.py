@@ -186,6 +186,30 @@ class Handler(BaseHTTPRequestHandler):
                     user=self.app.service.user(connection,record['id_usuario'])
                     self.respond(200,dict(user=user,csrf=csrf),cookie=f'andina_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600')
                     return
+                if not mutation and path=='/api/public/activos':
+                    code=parse_qs(parsed.query).get('codigo',[''])[0].strip()
+                    if not code or len(code)>30 or re.search(r'[\\x00-\\x1f\\x7f]',code):
+                        raise AppError('El código del QR no es válido.',400)
+                    asset=one(connection,'''SELECT a.id_activo,a.codigo_activo,a.nombre,a.marca,a.modelo,a.estado,
+                        u.nombre AS ubicacion,TO_CHAR(a.fecha_actualizacion,'DD/MM/YYYY') AS ultimo_registro
+                        FROM activo a LEFT JOIN ubicacion u ON u.id_ubicacion=a.id_ubicacion
+                        WHERE a.codigo_activo=:code''',dict(code=code))
+                    if not asset:
+                        raise AppError('No se encontró el activo asociado a este código QR.',404)
+                    history=query(connection,'''SELECT v.fecha_fin AS fecha,v.diagnostico,
+                        v.trabajo_realizado AS descripcion,'INTERVENCIÓN' AS tipo
+                        FROM intervencion v JOIN orden_trabajo o ON o.id_orden=v.id_orden
+                        JOIN incidencia i ON i.id_incidencia=o.id_incidencia
+                        WHERE i.id_activo=:id AND v.fecha_fin IS NOT NULL
+                        UNION ALL
+                        SELECT m.fecha_realizacion AS fecha,NULL AS diagnostico,m.descripcion,
+                        'MANTENIMIENTO PREVENTIVO' AS tipo
+                        FROM mantenimiento_preventivo m
+                        WHERE m.id_activo=:id AND m.estado='COMPLETADO'
+                        ORDER BY fecha DESC FETCH FIRST 10 ROWS ONLY''',dict(id=asset['id_activo']))
+                    public_asset={key:asset[key] for key in ('codigo_activo','nombre','marca','modelo','estado','ubicacion','ultimo_registro')}
+                    self.respond(200,dict(activo=public_asset,historial=history))
+                    return
                 user,session=self.authenticate(connection,mutation)
                 if path=='/api/me' and not mutation:
                     self.respond(200,dict(user=user,csrf=session['csrf']))

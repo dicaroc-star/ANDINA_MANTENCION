@@ -44,6 +44,7 @@ function leave() {
   updateLoginIntent();
 }
 async function enter(result) {
+  $('#public-asset').hidden=true;
   user=result.user; csrf=result.csrf;
   [metadata,lookups]=await Promise.all([api('/api/meta'),api('/api/lookups')]);
   $('#profile-name').textContent=`${user.nombre} ${user.apellido}`;
@@ -125,6 +126,7 @@ async function continueQrReport() {
   }
 }
 function renderQrFicha(asset) {
+  $('#public-asset').hidden=true;
   const fields=[['Marca',asset.marca],['Modelo',asset.modelo],['Ubicación',asset.ubicacion],['Último registro',asset.ultimo_registro]];
   const history=asset.historial||[];
   $('#login').hidden=true;$('#app').hidden=false;

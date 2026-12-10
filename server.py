@@ -210,6 +210,10 @@ class Handler(BaseHTTPRequestHandler):
                     public_asset={key:asset[key] for key in ('codigo_activo','nombre','marca','modelo','estado','ubicacion','ultimo_registro')}
                     self.respond(200,dict(activo=public_asset,historial=history))
                     return
+                if not mutation and path=='/api/qr':
+                    code=parse_qs(parsed.query).get('codigo',[''])[0]
+                    self.respond(200,self.app.service.public_asset(connection,code))
+                    return
                 user,session=self.authenticate(connection,mutation)
                 if path=='/api/me' and not mutation:
                     self.respond(200,dict(user=user,csrf=session['csrf']))

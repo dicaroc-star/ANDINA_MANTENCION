@@ -139,6 +139,7 @@ function renderQrFicha(asset) {
   });
 }
 async function openQrIncident(asset) {
+  if(asset.estado==='INACTIVO') {finishQrReport();notify('Este activo está inactivo y no admite reportes.',true);return;}
   if(!metadata.incidencia?.writable || !['TECNICO','OPERADOR'].includes(user?.rol)) {
     finishQrReport();notify('Tu cuenta no tiene permiso para reportar incidencias.',true);return;
   }

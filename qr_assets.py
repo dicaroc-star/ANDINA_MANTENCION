@@ -1,4 +1,4 @@
-"""Etiqueta industrial con QR individual para reportar fallas."""
+"""Etiqueta industrial con QR individual para identificar el activo y abrir su ficha."""
 from io import BytesIO
 from urllib.parse import urlencode
 import qrcode
@@ -38,7 +38,7 @@ def image(origin,code):
     d.text((150,98),'Gestión de activos',font=font(28),fill='#9ce8cb')
     label.paste(symbol,((w-symbol.width)//2,160))
     d.rounded_rectangle((24,h-135,w-25,h-24),radius=18,fill=green)
-    d.text((w//2,h-112),'ESCANEA PARA REPORTAR UNA FALLA',font=fitted('ESCANEA PARA REPORTAR UNA FALLA',32,w-70),fill='white',anchor='mt')
+    d.text((w//2,h-112),'ESCANEA PARA VER LA FICHA DEL ACTIVO',font=fitted('ESCANEA PARA VER LA FICHA DEL ACTIVO',32,w-70),fill='white',anchor='mt')
     asset='ACTIVO: '+str(code)
     d.text((w//2,h-65),asset,font=fitted(asset,38,w-70),fill='#ffbd78',anchor='mt')
     out=BytesIO()

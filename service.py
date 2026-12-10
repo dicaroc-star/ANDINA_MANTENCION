@@ -240,8 +240,9 @@ class Service:
         return results
 
     def public_asset(self,connection,code):
-        if not isinstance(code,str) or not 1<=len(code)<=30 or not re.fullmatch(r'[A-Za-z0-9._-]+',code):
+        if not isinstance(code,str) or not 1<=len(code.strip())<=30 or any(ord(char)<32 or ord(char)==127 for char in code):
             raise AppError('Código de activo inválido.',400)
+        code=code.strip()
         asset=one(connection,'''SELECT a.id_activo,a.codigo_activo,a.nombre,a.marca,a.modelo,a.estado,
                     u.nombre AS ubicacion,TO_CHAR(a.fecha_actualizacion,'DD/MM/YYYY') AS ultimo_registro
                     FROM activo a LEFT JOIN ubicacion u ON u.id_ubicacion=a.id_ubicacion

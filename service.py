@@ -239,6 +239,24 @@ class Service:
             raise AppError('Un catálogo supera 2000 registros. Se requiere ampliar el selector con búsqueda paginada.',409)
         return results
 
+    def public_asset(self,connection,code):
+        if not isinstance(code,str) or not 1<=len(code)<=30 or not re.fullmatch(r'[A-Za-z0-9._-]+',code):
+            raise AppError('Código de activo inválido.',400)
+        asset=one(connection,'''SELECT a.id_activo,a.codigo_activo,a.nombre,a.marca,a.modelo,a.estado,
+                    u.nombre AS ubicacion,TO_CHAR(a.fecha_actualizacion,'DD/MM/YYYY') AS ultimo_registro
+                    FROM activo a LEFT JOIN ubicacion u ON u.id_ubicacion=a.id_ubicacion
+                    WHERE a.codigo_activo=:code''',dict(code=code))
+        if not asset:
+            raise AppError('No se encontró el activo indicado por el QR.',404)
+        history=query(connection,'''SELECT v.fecha_fin AS fecha,
+                    COALESCE(v.trabajo_realizado,v.diagnostico,'Mantención registrada') AS descripcion
+                    FROM intervencion v JOIN orden_trabajo o ON o.id_orden=v.id_orden
+                    JOIN incidencia i ON i.id_incidencia=o.id_incidencia
+                    WHERE i.id_activo=:id AND v.fecha_fin IS NOT NULL
+                    ORDER BY v.fecha_fin DESC FETCH FIRST 10 ROWS ONLY''',dict(id=asset['id_activo']))
+        asset['historial']=[{'fecha':serial(item['fecha']),'descripcion':str(item['descripcion'] or 'Mantención registrada')[:240]} for item in history]
+        return asset
+
     def dashboard(self,connection,user=None):
         if user is not None and user['rol'] not in MANAGERS:
             actor=dict(actor=user['id_usuario'])

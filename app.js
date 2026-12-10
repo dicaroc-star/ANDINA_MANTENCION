@@ -61,7 +61,7 @@ async function enter(result) {
 
 function updateLoginIntent() {
   const reporting=Boolean(pendingReport||reportRequested);
-  $('#login-title').textContent=reporting?'Inicia sesión para consultar el activo':'Bienvenido';
+  $('#login-title').textContent=reporting?'Inicia sesión para reportar la falla':'Bienvenido';
   $('#report-login-note').hidden=!reporting;
   $('#login-submit').innerHTML=(reporting?'Entrar y continuar':'Iniciar sesión')+stitchSymbol('arrow_forward','text-base');
 }
@@ -80,6 +80,26 @@ $('#public-report-failure').addEventListener('click',async()=>{
   else {$('#email').focus();$('#email').scrollIntoView?.({behavior:'smooth',block:'center'});}
 });
 
+async function loadPublicQrFicha() {
+  if(!pendingReport)return;
+  $('#login').hidden=true;
+  $('#public-asset').hidden=false;
+  $('#public-asset-content').innerHTML='<p class="empty" role="status">Consultando ficha del activo…</p>';
+  try {
+    if(pendingReport.length>30 || /[\\x00-\\x1f\\x7f]/.test(pendingReport))throw new Error('El código del QR no es válido.');
+    const result=await api('/api/public/activos?codigo='+encodeURIComponent(pendingReport));
+    const asset=result.activo;
+    const history=result.historial||[];
+    const fields=[['Marca',asset.marca],['Modelo',asset.modelo],['Ubicación',asset.ubicacion],['Último registro',asset.ultimo_registro]];
+    $('#public-asset-content').innerHTML=`<section class="qr-ficha"><header class="qr-ficha-hero"><span class="qr-ficha-kicker">ANDINA MANTENCIÓN · ACTIVO IDENTIFICADO</span><div class="qr-ficha-identity"><span class="qr-ficha-icon">${navIcon('activo')}</span><div><h1>${esc(asset.nombre)}</h1><p class="qr-ficha-code">Ficha digital del equipo</p></div></div><div class="qr-ficha-code-card"><span>CÓDIGO DE IDENTIFICACIÓN</span><strong>${esc(asset.codigo_activo)}</strong><small>Verifica que este código coincida con la etiqueta física de la máquina.</small></div><div>${stateBadge(asset.estado)}</div></header><section class="qr-ficha-panel"><h2>Información técnica</h2><div class="qr-ficha-grid">${fields.map(([label,value],i)=>`<div class="qr-ficha-tile ${i>1?'wide':''}"><span>${esc(label)}</span><strong>${esc(value||'Sin registro')}</strong></div>`).join('')}</div></section><section class="qr-ficha-panel"><h2>Historial de mantenciones</h2>${history.length?'<div class="qr-history-list">'+history.map(item=>`<article class="qr-history-item"><span>${esc(item.tipo)} · ${esc(String(item.fecha||'').slice(0,10))}</span><strong>${esc(item.descripcion||item.diagnostico||'Mantención registrada')}</strong>${item.diagnostico?`<p>${esc(item.diagnostico)}</p>`:''}</article>`).join('')+'</div>':'<p>No hay mantenciones finalizadas registradas para este activo.</p>'}</section><section class="qr-ficha-panel qr-ficha-actions"><h2>¿Necesitas reportar una falla?</h2><p>Para registrar una incidencia debes iniciar sesión con una cuenta autorizada.</p><button class="primary" id="public-report-failure">Iniciar sesión y reportar falla</button></section></section>`;
+    $('#public-report-failure').addEventListener('click',()=>{
+      $('#public-asset').hidden=true;$('#login').hidden=false;reportRequested=true;updateLoginIntent();$('#email').focus();
+    });
+  } catch(error) {
+    $('#public-asset-content').innerHTML=`<section class="qr-ficha qr-ficha-panel"><h1>No se pudo abrir la ficha</h1><p>${esc(error.message)}</p><a href="/">Volver al inicio</a></section>`;
+  }
+}
+
 function finishQrReport() {
   pendingReport=null;qrReportActive=false;
   clearReportRequest();
@@ -90,25 +110,19 @@ function finishQrReport() {
 }
 async function continueQrReport() {
   if(!pendingReport || !user)return;
-  if(pendingReport.length>30 || /[\x00-\x1f\x7f]/.test(pendingReport)) {
+  if(pendingReport.length>30 || /[\\x00-\\x1f\\x7f]/.test(pendingReport)) {
     finishQrReport();notify('El código del QR no es válido. Solicita una etiqueta nueva al administrador.',true);return;
   }
   const asset=lookups.activo.find(item=>item.codigo_activo===pendingReport);
   if(!asset) {
     finishQrReport();notify('No se encontró el activo del QR. No se creó ningún reporte.',true);return;
   }
-  const canReport=Boolean(metadata.incidencia?.writable && asset.estado!=='INACTIVO');
-  const locationName=lookups.ubicacion?.find(item=>Number(item.id)===Number(asset.id_ubicacion))?.label;
-  const fields=[['Marca',asset.marca],['Modelo',asset.modelo],['Ubicación',locationName],['Último registro',asset.ultimo_registro||'Sin registro']];
-  $('#breadcrumb').textContent='Ficha digital del activo';
-  $('#content').innerHTML=`<section class="qr-ficha"><header class="qr-ficha-hero"><span class="qr-ficha-kicker">ANDINA MANTENCIÓN · ACTIVO IDENTIFICADO</span><div class="qr-ficha-identity"><span class="qr-ficha-icon">${navIcon('activo')}</span><div><h1>${esc(asset.nombre||asset.label)}</h1><p class="qr-ficha-code">Equipo identificado correctamente</p></div></div><div class="qr-ficha-code-card" aria-label="Código identificador del activo"><span>CÓDIGO DE IDENTIFICACIÓN</span><strong>${esc(asset.codigo_activo)}</strong><small>Verifica que este código coincida con la etiqueta física de la máquina.</small></div><div>${stateBadge(asset.estado)}</div></header><section class="qr-ficha-panel"><h2>Información técnica</h2><div class="qr-ficha-grid">${fields.map(([label,value],i)=>`<div class="qr-ficha-tile ${i>1?'wide':''}"><span>${esc(label)}</span><strong>${esc(value||'Sin registro')}</strong></div>`).join('')}</div></section><section class="qr-ficha-panel qr-ficha-actions"><h2>Gestión de incidencias</h2><p>${canReport?'Registra una falla directamente en este equipo.':asset.estado==='INACTIVO'?'Este activo está inactivo y no admite reportes.':'Tu cuenta no tiene permiso para reportar fallas.'}</p>${canReport?'<button class="primary" id="qr-start-report">＋ Reportar falla</button>':''}<button class="secondary" id="qr-return">Volver al panel</button></section></section>`;
-  $('#qr-return').addEventListener('click',()=>{finishQrReport();render('dashboard');});
-  $('#qr-start-report')?.addEventListener('click',async event=>{
-    event.currentTarget.disabled=true;
-    try {await openQrIncident(asset);}catch(error){notify(error.message,true);}
-  });
+  await openQrIncident(asset);
 }
 async function openQrIncident(asset) {
+  if(!metadata.incidencia?.writable || !['TECNICO','OPERADOR'].includes(user?.rol)) {
+    finishQrReport();notify('Tu cuenta no tiene permiso para reportar incidencias.',true);return;
+  }
   await render('incidencia');
   if(!user || current!=='incidencia')return;
   const opened=await openEditor(null,{id_activo:asset.id,estado:'REPORTADA'});
@@ -150,6 +164,7 @@ $('#login-form').addEventListener('submit',async event=>{
   finally { $('#login-submit').disabled=false; }
 });
 $('#toggle-password').addEventListener('click',()=>{const show=$('#password').type==='password';$('#password').type=show?'text':'password';$('#toggle-password').innerHTML=stitchSymbol(show?'visibility_off':'visibility');$('#toggle-password').setAttribute('aria-pressed',String(show));});
+if(pendingReport)loadPublicQrFicha(); else updateLoginIntent();
 $('#logout').addEventListener('click',async()=>{try { await api('/api/logout',{}); leave(); $('#login-error').textContent=''; } catch(error){notify(error.message,true);} });
 
 function title(table) {return table==='dashboard'?'Panel principal':metadata[table].title;}

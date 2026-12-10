@@ -180,6 +180,9 @@ dialog::backdrop{background:#00242866;backdrop-filter:blur(2px)}
 #public-asset-content .qr-ficha-icon svg{width:28px;height:28px}
 #public-asset-content .qr-ficha h1{font-size:26px;line-height:1.15;font-weight:700;margin:0;color:#fff;overflow-wrap:anywhere}
 #public-asset-content .qr-ficha-code{font-size:13px;color:#c7e5de;margin-top:5px}
+#public-asset-content .qr-ficha-code-card>span{font-size:10px;font-weight:800;letter-spacing:.12em;color:#526b6e}
+#public-asset-content .qr-ficha-code-card>strong{font:700 clamp(30px,6vw,48px)/1.05 Outfit,sans-serif;letter-spacing:.035em;color:#103c3b;overflow-wrap:anywhere}
+#public-asset-content .qr-ficha-code-card>small{font-size:11px;line-height:1.4;color:#526b6e}
 #public-asset-content .qr-ficha-panel{background:#fff;border:1px solid #dce5e7;border-radius:16px;padding:16px;display:grid;gap:12px;align-content:start}
 #public-asset-content .qr-ficha-panel h2{font-size:15px;font-weight:700;color:#103c3b;margin:0}
 #public-asset-content .qr-ficha-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}

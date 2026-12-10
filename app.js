@@ -129,6 +129,7 @@ function renderQrFicha(asset) {
   $('#breadcrumb').textContent='Ficha digital del activo';
   $('#content').innerHTML=`<section class="qr-ficha"><header class="qr-ficha-hero"><span class="qr-ficha-kicker">ANDINA MANTENCIÓN · ACTIVO IDENTIFICADO</span><div class="qr-ficha-identity"><span class="qr-ficha-icon">${navIcon('activo')}</span><div><h1>${esc(asset.nombre)}</h1><p class="qr-ficha-code">Ficha pública del equipo</p></div></div><div class="qr-ficha-code-card" aria-label="Código identificador del activo"><span>CÓDIGO DE IDENTIFICACIÓN</span><strong>${esc(asset.codigo_activo)}</strong><small>Verifica que este código coincida con la etiqueta física de la máquina.</small></div><div>${stateBadge(asset.estado)}</div></header><section class="qr-ficha-panel"><h2>Información técnica</h2><div class="qr-ficha-grid">${fields.map(([label,value],i)=>`<div class="qr-ficha-tile ${i>1?'wide':''}"><span>${esc(label)}</span><strong>${esc(value||'Sin registro')}</strong></div>`).join('')}</div></section><section class="qr-ficha-panel"><h2>Historial de mantenciones</h2>${history.length?'<div class="qr-history">'+history.map(item=>'<article class="qr-history-item"><strong>'+esc(String(item.fecha||'').slice(0,10))+'</strong><p>'+esc(item.descripcion)+'</p></article>').join('')+'</div>':'<p>No hay mantenciones finalizadas registradas.</p>'}</section><section class="qr-ficha-panel qr-ficha-actions"><h2>¿Necesitas reportar una falla?</h2><p>Para registrar una incidencia debes iniciar sesión con una cuenta autorizada.</p><button class="primary" id="qr-start-report">Iniciar sesión para reportar falla</button></section></section>`;
   $('#qr-start-report').addEventListener('click',()=>{
+    if(user){if(!metadata.incidencia?.writable||!['TECNICO','OPERADOR'].includes(user.rol)){notify('Tu cuenta no tiene permiso para reportar incidencias.',true);return;}if(asset.estado==='INACTIVO'){notify('Este activo está inactivo y no admite reportes.',true);return;}openQrIncident(asset);return;}
     const params=new URLSearchParams(location.search||'');params.set('reportar',asset.codigo_activo);params.set('accion','reportar');
     history.replaceState(null,'',location.pathname+'?'+params.toString()+(location.hash||''));
     pendingReport=asset.codigo_activo;reportRequested=true;updateLoginIntent();
@@ -146,7 +147,7 @@ async function openQrIncident(asset) {
     clearReportRequest();
     qrReportActive=true;
     $('#field-id_activo').value=String(asset.id);
-    $('#editor-note').textContent=`Activo del QR: ${asset.codigo_activo} · ${asset.label}. Describe la falla y revisa la prioridad antes de guardar.`;
+    $('#editor-note').textContent=`Activo del QR: ${asset.codigo_activo} · ${asset.nombre}. Describe la falla y revisa la prioridad antes de guardar.`;
     $('#field-descripcion').focus();
   }
 }
@@ -416,7 +417,7 @@ async function start(){
  updateLoginIntent();
  if(pendingReport)$('#server-hint').textContent='Consulta la ficha del equipo sin iniciar sesión. Para reportar una falla, inicia sesión.';
  if(location.protocol==='file:'){$('#login-error').textContent='Esta versión se abre desde la dirección web publicada; no desde un archivo local.';$('#login-submit').disabled=true;return;}
- try{await enter(await api('/api/me'));}catch(error){leave();if(!error.message.includes('Inicia sesión'))$('#login-error').textContent=error.message;}
+ try{await enter(await api('/api/me'));}catch(error){leave();if(!error.message.includes('Inicia sesión'))$('#login-error').textContent=error.message;if(pendingReport)await continueQrReport();}
 }
 setInterval(async()=>{if(!user)return;try{await api('/api/me');if(user)$('#connection-status').textContent='● Oracle conectado';}catch(error){if(user)$('#connection-status').textContent='● Conexión sin confirmar';}},30000);
 start();

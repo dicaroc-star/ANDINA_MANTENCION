@@ -161,3 +161,9 @@ dialog::backdrop{background:#00242866;backdrop-filter:blur(2px)}
 .am-mobile-actions>*{flex:1 1 100px;min-height:40px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px}
 .reference-kpi{padding:14px}
 }
+
+/* QR: código del activo destacado para reconocimiento inmediato */
+#content .qr-ficha-code-card{display:grid;gap:5px;background:#fff;border:2px solid #fdb252;border-radius:14px;padding:14px 16px;color:#103c3b}
+#content .qr-ficha-code-card>span{font-size:10px;font-weight:800;letter-spacing:.12em;color:#526b6e}
+#content .qr-ficha-code-card>strong{font:700 clamp(30px,6vw,48px)/1.05 Outfit,sans-serif;letter-spacing:.035em;color:#103c3b;overflow-wrap:anywhere}
+#content .qr-ficha-code-card>small{font-size:11px;line-height:1.4;color:#526b6e}

@@ -20,7 +20,8 @@ class WebTests(unittest.TestCase):
 
     def request(self,path='/',method='GET',body=None,cookie='',csrf='',host='andina.example.test',origin='https://andina.example.test',scheme='https'):
         encoded=json.dumps(body).encode() if body is not None else b''
-        environ={'PATH_INFO':path,'QUERY_STRING':'','REQUEST_METHOD':method,'HTTP_HOST':host,
+        path,_,query_string=path.partition('?')
+        environ={'PATH_INFO':path,'QUERY_STRING':query_string,'REQUEST_METHOD':method,'HTTP_HOST':host,
                  'HTTP_ORIGIN':origin,'HTTP_COOKIE':cookie,'HTTP_X_CSRF_TOKEN':csrf,
                  'CONTENT_TYPE':'application/json','CONTENT_LENGTH':str(len(encoded)),
                  'REMOTE_ADDR':'192.0.2.1','wsgi.url_scheme':scheme,'wsgi.input':io.BytesIO(encoded)}
@@ -87,6 +88,24 @@ class WebTests(unittest.TestCase):
         self.connection.commit()
         result=self.request('/api/login','POST',dict(correo='dcaro@andinamantencion.cl',password='ContraseñaLocal123!'))
         self.assertTrue(result['status'].startswith('401'))
+
+    def test_incident_priority_filter_combines_with_search_and_state(self):
+        self.connection.db.execute("INSERT INTO ubicacion(nombre) VALUES ('PLANTA')")
+        self.connection.db.execute("INSERT INTO activo(codigo_activo,nombre,estado,id_ubicacion) VALUES ('EXT-001','EXTRUSORA','OPERATIVO',1)")
+        self.connection.db.executemany('INSERT INTO incidencia(id_activo,id_usuario,descripcion,prioridad,estado) VALUES (1,1,?,?,?)',[
+            ('Motor principal','CRITICA','REPORTADA'),
+            ('Motor auxiliar','ALTA','REPORTADA'),
+            ('Motor principal cerrado','CRITICA','RESUELTA'),
+        ])
+        self.connection.db.commit()
+        cookie,_=self.login()
+        response=self.request('/api/records/incidencia?priority=CRITICA&q=motor&state=REPORTADA',cookie=cookie)
+        self.assertTrue(response['status'].startswith('200'))
+        self.assertEqual(response['body']['total'],1)
+        self.assertEqual(response['body']['rows'][0]['descripcion'],'Motor principal')
+        response=self.request('/api/records/incidencia?q=Cr%C3%ADtica',cookie=cookie)
+        self.assertEqual(response['body']['total'],2)
+        self.assertTrue(self.request('/api/records/incidencia?priority=INVALIDA',cookie=cookie)['status'].startswith('400'))
 
     def test_password_change_from_another_process_invalidates_session(self):
         cookie,_=self.login()

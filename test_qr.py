@@ -20,8 +20,12 @@ class QRTests(unittest.TestCase):
         self.assertEqual(response['headers']['Content-Type'],'image/png')
         with Image.open(BytesIO(response['raw'])) as image:
             self.assertGreater(image.width,100)
-            self.assertEqual(image.width,image.height)
+            self.assertGreater(image.height,image.width)
         self.assertEqual(qr_assets.report_url('https://andina.example.test','QR TEST&1'),'https://andina.example.test/?reportar=QR+TEST%261')
+        asset=self.request('/api/qr?codigo=QR+TEST%261')
+        self.assertTrue(asset['status'].startswith('200'))
+        self.assertEqual(asset['body']['id_activo'],1)
+        self.assertEqual(asset['body']['codigo_activo'],'QR TEST&1')
         self.assertTrue(self.request('/api/activos/1/qr')['status'].startswith('401'))
 
 if __name__=='__main__':unittest.main()

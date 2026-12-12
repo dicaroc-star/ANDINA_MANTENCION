@@ -66,6 +66,7 @@ class Connection:
         self.db=sqlite3.connect(':memory:',detect_types=sqlite3.PARSE_DECLTYPES)
         self.db.execute('PRAGMA foreign_keys=ON')
         self.db.create_function('TO_CHAR',1,lambda value:None if value is None else str(value))
+        self.db.create_function('TO_CHAR',2,lambda value,_:None if value is None else datetime.fromisoformat(value).strftime('%d/%m/%Y'))
         for table,spec in TABLES.items():
             declarations=[f"{spec['pk']} INTEGER PRIMARY KEY AUTOINCREMENT"]
             for field in spec['fields']:
@@ -87,6 +88,8 @@ class Connection:
                     declarations.append(f'{name} TEXT')
             if table=='usuario':
                 declarations.append('clave_hash TEXT NOT NULL')
+            if table=='activo':
+                declarations.append("fecha_actualizacion TIMESTAMP DEFAULT (datetime('now','localtime'))")
             self.db.execute(f"CREATE TABLE {table} ({','.join(declarations)})")
         self.db.execute("INSERT INTO rol(nombre) VALUES ('ADMINISTRADOR')")
         self.db.execute('''CREATE TABLE incidencia_evidencia (

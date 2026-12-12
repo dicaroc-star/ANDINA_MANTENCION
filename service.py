@@ -163,10 +163,11 @@ class Service:
                       'editable':can_manage_record(name,1,user)}
                 for name,spec in TABLES.items() if can_read(name,role)}
 
-    def list_rows(self,connection,table,role,page=1,search='',state='',user=None):
+    def list_rows(self,connection,table,role,page=1,search='',state='',user=None,*,priority=''):
         if table not in TABLES or not can_read(table,role):
             raise AppError('No tienes permiso para consultar este módulo.',403)
         spec=TABLES[table]
+        priorities=next((f['options'] for f in spec['fields'] if f['name']=='prioridad'),()) if table=='incidencia' else ()
         parts,binds=[],{}
         if user is not None:
             scope=self.scope(table,user)
@@ -177,13 +178,23 @@ class Service:
             names=[f['name'] for f in spec['fields'] if f['kind'] in ('text','email')]
             names.append(spec['pk'])
             # Búsqueda literal: % y _ no se interpretan como comodines.
-            parts.append('('+' OR '.join(f"INSTR(LOWER(TO_CHAR({name})),:search)>0" for name in names)+')')
+            matches=[f"INSTR(LOWER(TO_CHAR({name})),:search)>0" for name in names]
+            search_priority=search.strip().upper().replace('Í','I')
+            if search_priority in priorities:
+                matches.append('prioridad=:search_priority')
+                binds['search_priority']=search_priority
+            parts.append('('+' OR '.join(matches)+')')
             binds['search']=search.lower()[:150]
         if state:
             if not any(f['name']=='estado' for f in spec['fields']):
                 raise AppError('Este módulo no tiene filtro de estado.')
             parts.append('estado=:state')
             binds['state']=state
+        if priority:
+            if priority not in priorities:
+                raise AppError('Prioridad inválida para este módulo.')
+            parts.append('prioridad=:priority')
+            binds['priority']=priority
         where=' WHERE '+' AND '.join(parts) if parts else ''
         total=one(connection,f'SELECT COUNT(*) AS total FROM {table}'+where,binds)['total']
         names=columns(table)+(['clave_hash'] if table=='usuario' else [])

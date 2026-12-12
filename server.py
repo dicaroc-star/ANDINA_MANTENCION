@@ -283,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
                                 raise ValueError()
                         except ValueError:
                             raise AppError('Página inválida.')
-                        result=self.app.service.list_rows(connection,table,user['rol'],page,params.get('q',[''])[0],params.get('state',[''])[0],user=user)
+                        result=self.app.service.list_rows(connection,table,user['rol'],page,params.get('q',[''])[0],params.get('state',[''])[0],user=user,priority=params.get('priority',[''])[0])
                         self.respond(200,result)
                 else:
                     raise AppError('Ruta no encontrada.',404)
